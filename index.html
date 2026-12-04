@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<!--
+  Captain Spotify: bounce page.
+
+  Spotify sends the phone here after login (Spotify only returns to https addresses,
+  and the Captain only speaks http on the home network). This page passes the login
+  code straight on to the Captain, whose address is the first part of `state`
+  (e.g. 192.168.1.42~Ab12...). It stores and sends nothing anywhere else.
+
+  Put this file on GitHub Pages (or any https host) and use its address as the
+  Redirect URI in the Spotify developer app and in app_spotify/secrets.local.h.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Back to the Captain</title>
+<style>
+body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;background:#f5f7fb;color:#0f172a}
+main{max-width:420px;margin:0 auto;padding:40px 16px;text-align:center}
+p{color:#64748b;font-size:14px;line-height:1.45}
+a{color:#2563eb}
+@media(prefers-color-scheme:dark){body{background:#0f172a;color:#e2e8f0}p{color:#94a3b8}a{color:#60a5fa}}
+</style>
+</head>
+<body>
+<main>
+<h1 id="title" style="font-size:18px">Back to the Captain...</h1>
+<p id="text">One moment.</p>
+</main>
+<script>
+(function () {
+  var params = new URLSearchParams(location.search);
+  var state = params.get('state') || '';
+  var ip = state.split('~')[0];
+  // Only a home-network (private) IPv4 address: never send the code anywhere else.
+  function isPrivate(address) {
+    var parts = address.split('.');
+    if (parts.length !== 4) return false;
+    for (var i = 0; i < 4; i++) {
+      if (!/^\d{1,3}$/.test(parts[i]) || Number(parts[i]) > 255) return false;
+    }
+    var a = Number(parts[0]), b = Number(parts[1]);
+    return a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
+  }
+  var title = document.getElementById('title');
+  var text = document.getElementById('text');
+  if (!isPrivate(ip)) {
+    title.textContent = 'This page belongs to a Captain sign-in';
+    text.textContent = 'Start signing in from the QR code on the Captain.';
+    return;
+  }
+  var target = 'http://' + ip + '/spotify/callback' + location.search;
+  var link = document.createElement('a');
+  link.href = target;
+  link.textContent = 'Tap here if nothing happens';
+  text.textContent = 'Keep the phone on the same Wi-Fi as the Captain. ';
+  text.appendChild(document.createElement('br'));
+  text.appendChild(link);
+  location.replace(target);
+})();
+</script>
+</body>
+</html>
